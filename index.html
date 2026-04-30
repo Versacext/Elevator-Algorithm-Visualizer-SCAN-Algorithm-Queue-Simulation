@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Физически точный Умный Лифт</title>
+    <style>
+        :root {
+            --floor-height: 65px;
+            --bg-color: #0b0c10;
+            --card-bg: #1f2833;
+            --accent-color: #66fcf1;
+            --accent-hover: #45f3e5;
+            --text-primary: #ffffff;
+            --text-secondary: #c5c6c7;
+            --border-color: #45a29e;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+            max-width: 950px;
+            width: 100%;
+            border: 1px solid #2c3540;
+        }
+
+        /* Панель управления */
+        .controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #2c3540;
+        }
+
+        .section-title {
+            margin: 0 0 5px 0;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        .display {
+            background: #000;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            font-family: 'Courier New', Courier, monospace;
+            box-shadow: inset 0 0 10px rgba(102, 252, 241, 0.3);
+        }
+
+        .display-floor {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px var(--accent-color);
+        }
+
+        .display-dir {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .display-status {
+            font-size: 0.8rem;
+            color: #ff4757;
+            margin-top: 3px;
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            justify-items: center;
+        }
+
+        .btn-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            background: #121820;
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn-circle:hover {
+            background: #2c3540;
+            border-color: var(--accent-hover);
+        }
+
+        .btn-circle.active {
+            background: var(--accent-color);
+            color: #000;
+            box-shadow: 0 0 15px var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        .close-btn {
+            grid-column: span 3;
+            width: 90%;
+            border-radius: 10px;
+            height: 40px;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+
+        /* Шахта лифта */
+        .building {
+            flex: 1.5;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 15px;
+            border: 1px solid #2c3540;
+        }
+
+        .shaft {
+            position: relative;
+            height: calc(var(--floor-height) * 9);
+            border: 2px solid #2c3540;
+            border-radius: 10px;
+            background: #121820;
+            overflow: hidden;
+        }
+
+        .floor-row {
+            height: var(--floor-height);
+            border-bottom: 1px solid #2c3540;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+        }
+
+        .floor-row:last-child {
+            border-bottom: none;
+        }
+
+        .floor-num {
+            color: var(--text-secondary);
+            font-weight: bold;
+            width: 25px;
+        }
+
+        .hall-calls {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .call-btn {
+            background: #1f2833;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            transition: 0.2s;
+        }
+
+        .call-btn:hover {
+            background: #2c3540;
+            color: var(--text-primary);
+        }
+
+        .call-btn.active {
+            background: var(--accent-color);
+            color: #000;
+            box-shadow: 0 0 8px var(--accent-color);
+        }
+
+        /* Физический Лифт и Двери */
+        .lift {
+            position: absolute;
+            width: 50px;
+            height: calc(var(--floor-height) - 10px);
+            background: #243447;
+            left: 50px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--accent-color);
+            border: 2px solid var(--border-color);
+            bottom: 5px;
+            transition: bottom 1s linear;
+            font-weight: bold;
+            font-size: 1.2rem;
+            overflow: hidden;
+        }
+
+        /* Двери лифта */
+        .lift::before,
+        .lift::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background: #45a29e;
+            transition: transform 0.8s ease-in-out;
+            border: 1px solid #0b0c10;
+            box-sizing: border-box;
+        }
+
+        .lift::before {
+            left: 0;
+            transform: translateX(0);
+        }
+
+        .lift::after {
+            right: 0;
+            transform: translateX(0);
+        }
+
+        /* Состояние: Двери ОТКРЫТЫ */
+        .lift.doors-open::before {
+            transform: translateX(-100%);
+        }
+
+        .lift.doors-open::after {
+            transform: translateX(100%);
+        }
+
+        .lift.moving {
+            box-shadow: 0 0 15px rgba(102, 252, 241, 0.4);
+            border-color: var(--accent-color);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Внутренняя панель лифта -->
+        <div class="controls">
+            <div class="section-title">Кабина лифта</div>
+
+            <div class="display">
+                <div class="display-floor" id="disp-floor">1</div>
+                <div class="display-dir" id="disp-dir">СТОИТ</div>
+                <div class="display-status" id="disp-status">ДВЕРИ ОТКРЫТЫ</div>
+            </div>
+
+            <div class="numpad">
+                <button class="btn-circle" onclick="pressNumpad(9)" id="num-9">9</button>
+                <button class="btn-circle" onclick="pressNumpad(8)" id="num-8">8</button>
+                <button class="btn-circle" onclick="pressNumpad(7)" id="num-7">7</button>
+                <button class="btn-circle" onclick="pressNumpad(6)" id="num-6">6</button>
+                <button class="btn-circle" onclick="pressNumpad(5)" id="num-5">5</button>
+                <button class="btn-circle" onclick="pressNumpad(4)" id="num-4">4</button>
+                <button class="btn-circle" onclick="pressNumpad(3)" id="num-3">3</button>
+                <button class="btn-circle" onclick="pressNumpad(2)" id="num-2">2</button>
+                <button class="btn-circle" onclick="pressNumpad(1)" id="num-1">1</button>
+
+                <button class="btn-circle close-btn" onclick="closeDoorsNow()" id="close-btn">◄||► Закрыть
+                    двери</button>
+            </div>
+        </div>
+
+        <!-- Здание и шахта -->
+        <div class="building">
+            <div class="section-title">Этажи и вызовы</div>
+            <div class="shaft">
+                <div class="floor-row"><span class="floor-num">9</span>
+                    <div class="hall-calls"><button class="call-btn" id="down-9"
+                            onclick="callFromHall(9, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">8</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-8"
+                            onclick="callFromHall(8, 'up')">▲</button><button class="call-btn" id="down-8"
+                            onclick="callFromHall(8, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">7</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-7"
+                            onclick="callFromHall(7, 'up')">▲</button><button class="call-btn" id="down-7"
+                            onclick="callFromHall(7, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">6</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-6"
+                            onclick="callFromHall(6, 'up')">▲</button><button class="call-btn" id="down-6"
+                            onclick="callFromHall(6, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">5</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-5"
+                            onclick="callFromHall(5, 'up')">▲</button><button class="call-btn" id="down-5"
+                            onclick="callFromHall(5, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">4</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-4"
+                            onclick="callFromHall(4, 'up')">▲</button><button class="call-btn" id="down-4"
+                            onclick="callFromHall(4, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">3</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-3"
+                            onclick="callFromHall(3, 'up')">▲</button><button class="call-btn" id="down-3"
+                            onclick="callFromHall(3, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">2</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-2"
+                            onclick="callFromHall(2, 'up')">▲</button><button class="call-btn" id="down-2"
+                            onclick="callFromHall(2, 'down')">▼</button></div>
+                </div>
+                <div class="floor-row"><span class="floor-num">1</span>
+                    <div class="hall-calls"><button class="call-btn" id="up-1"
+                            onclick="callFromHall(1, 'up')">▲</button></div>
+                </div>
+
+                <!-- Лифт с физическими дверями -->
+                <div class="lift doors-open" id="lift">1</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_FLOORS = 9;
+        const FLOOR_HEIGHT = 65;
+
+        let currentFloor = 1;
+        let direction = 0; // 0 - стоит, 1 - вверх, -1 - вниз
+        let isMoving = false;
+        let doorsState = 'open'; // 'open', 'closing', 'closed', 'opening'
+        let doorTimer = null;
+        let resolveDoorPromise = null;
+
+        const internalRequests = new Set();
+        const externalUpRequests = new Set();
+        const externalDownRequests = new Set();
+
+        // Панель внутри лифта
+        function pressNumpad(floor) {
+            if (floor === currentFloor && doorsState === 'open') return;
+            internalRequests.add(floor);
+            document.getElementById(`num-${floor}`).classList.add('active');
+            triggerLiftCycle();
+        }
+
+        // Кнопки на этажах
+        function callFromHall(floor, dir) {
+            if (floor === currentFloor && doorsState === 'open') return;
+
+            if (dir === 'up') externalUpRequests.add(floor);
+            if (dir === 'down') externalDownRequests.add(floor);
+
+            document.getElementById(`${dir}-${floor}`).classList.add('active');
+            triggerLiftCycle();
+        }
+
+        // Физическая кнопка закрытия дверей
+        function closeDoorsNow() {
+            if (doorsState === 'open' && doorTimer) {
+                clearTimeout(doorTimer);
+                if (resolveDoorPromise) {
+                    resolveDoorPromise();
+                }
+            }
+        }
+
+        // Главный триггер логики
+        function triggerLiftCycle() {
+            if (!isMoving && doorsState === 'open' && !doorTimer) {
+                runLiftProcess();
+            }
+        }
+
+        async function runLiftProcess() {
+            const allRequests = [...internalRequests, ...externalUpRequests, ...externalDownRequests];
+
+            if (allRequests.length === 0) {
+                direction = 0;
+                updateDisplay();
+                return;
+            }
+
+            // 1. ОПРЕДЕЛЯЕМ НАПРАВЛЕНИЕ
+            if (direction === 0) {
+                const nearest = allRequests.reduce((prev, curr) =>
+                    Math.abs(curr - currentFloor) < Math.abs(prev - currentFloor) ? curr : prev
+                );
+                direction = nearest > currentFloor ? 1 : -1;
+            } else if (direction === 1 && !allRequests.some(f => f > currentFloor)) {
+                direction = -1;
+            } else if (direction === -1 && !allRequests.some(f => f < currentFloor)) {
+                direction = 1;
+            }
+
+            updateDisplay();
+
+            // 2. ЗАКРЫВАЕМ ДВЕРИ (если они открыты)
+            if (doorsState === 'open') {
+                document.getElementById('disp-status').textContent = "ОЖИДАНИЕ...";
+
+                // Эмуляция времени, пока люди заходят
+                await new Promise(resolve => {
+                    resolveDoorPromise = resolve;
+                    doorTimer = setTimeout(resolve, 3000);
+                });
+
+                doorTimer = null;
+                resolveDoorPromise = null;
+
+                // Начинаем закрывать
+                doorsState = 'closing';
+                document.getElementById('disp-status').textContent = "ЗАКРЫТИЕ ДВЕРЕЙ";
+                document.getElementById('lift').classList.remove('doors-open');
+
+                await new Promise(r => setTimeout(r, 800)); // Время CSS анимации
+                doorsState = 'closed';
+                document.getElementById('disp-status').textContent = "";
+            }
+
+            // 3. ДВИЖЕНИЕ НА 1 ЭТАЖ
+            isMoving = true;
+            document.getElementById('lift').classList.add('moving');
+            const nextFloor = currentFloor + direction;
+
+            await moveLiftTo(nextFloor);
+            currentFloor = nextFloor;
+            updateDisplay();
+
+            // 4. ПРОВЕРКА ОСТАНОВКИ НА ЭТАЖЕ
+            if (shouldStopAt(currentFloor)) {
+                isMoving = false;
+                document.getElementById('lift').classList.remove('moving');
+
+                // Очищаем индикаторы кнопок
+                internalRequests.delete(currentFloor);
+                document.getElementById(`num-${currentFloor}`).classList.remove('active');
+
+                const allNow = [...internalRequests, ...externalUpRequests, ...externalDownRequests];
+
+                if (direction >= 0 || !allNow.some(f => f < currentFloor)) {
+                    externalUpRequests.delete(currentFloor);
+                    const btn = document.getElementById(`up-${currentFloor}`);
+                    if (btn) btn.classList.remove('active');
+                }
+                if (direction <= 0 || !allNow.some(f => f > currentFloor)) {
+                    externalDownRequests.delete(currentFloor);
+                    const btn = document.getElementById(`down-${currentFloor}`);
+                    if (btn) btn.classList.remove('active');
+                }
+
+                // Открываем двери
+                doorsState = 'opening';
+                document.getElementById('disp-status').textContent = "ОТКРЫТИЕ ДВЕРЕЙ";
+                document.getElementById('lift').classList.add('doors-open');
+
+                await new Promise(r => setTimeout(r, 800)); // Время анимации
+                doorsState = 'open';
+                document.getElementById('disp-status').textContent = "ДВЕРИ ОТКРЫТЫ";
+            }
+
+            // Запускаем цикл заново для следующего шага
+            runLiftProcess();
+        }
+
+        function shouldStopAt(floor) {
+            if (internalRequests.has(floor)) return true;
+            if (direction === 1 && externalUpRequests.has(floor)) return true;
+            if (direction === -1 && externalDownRequests.has(floor)) return true;
+
+            const allRequests = [...internalRequests, ...externalUpRequests, ...externalDownRequests];
+            if (direction === 1 && !allRequests.some(f => f > floor)) return true;
+            if (direction === -1 && !allRequests.some(f => f < floor)) return true;
+
+            return false;
+        }
+
+        function moveLiftTo(floor) {
+            return new Promise(resolve => {
+                const lift = document.getElementById('lift');
+                const targetBottom = ((floor - 1) * FLOOR_HEIGHT) + 5;
+                lift.style.bottom = `${targetBottom}px`;
+                setTimeout(resolve, 1000); // 1 секунда на проезд этажа
+            });
+        }
+
+        function updateDisplay() {
+            document.getElementById('disp-floor').textContent = currentFloor;
+            document.getElementById('lift').textContent = currentFloor;
+
+            const dirText = document.getElementById('disp-dir');
+            if (direction === 1) dirText.textContent = "ЕДЕТ ВВЕРХ ▲";
+            else if (direction === -1) dirText.textContent = "ЕДЕТ ВНИЗ ▼";
+            else dirText.textContent = "СТОИТ";
+        }
+    </script>
+</body>
+
+</html>
